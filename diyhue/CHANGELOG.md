@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.35 - 7.12.2026]
+### fix
+    - `"init": false`: the new base image runs s6-overlay v3, which must be PID 1 (2.0.34 stopped with "s6-overlay-suexec: fatal: can only run as pid 1").
+
 ## [2.0.34 - 7.12.2026]
 ### update
     - diyHue-mod rebased on current upstream diyHue (e2373cc), branch `virtual-lights` (a32b878).
