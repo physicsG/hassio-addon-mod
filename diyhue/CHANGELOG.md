@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.39 - 7.12.2026]
+### changed
+    - diyHue-mod 0d071fb: a virtual light can be created with a chosen id (the Id field on /virtual-lights); the warning for ids above 50 is gone (the Philips TV uses 51-55).
+
 ## [2.0.38 - 7.12.2026]
 ### fix
     - diyHue-mod 8170d45: the virtual light cards on /virtual-lights stay inside their column.
