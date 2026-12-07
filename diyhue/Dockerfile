@@ -1,79 +1,55 @@
-ARG BUILD_FROM=hassioaddons/base-python:5.3.4
+ARG BUILD_FROM=ghcr.io/home-assistant/aarch64-base-python:3.13-alpine3.22
 # hadolint ignore=DL3006
 FROM ${BUILD_FROM}
 
 # Set shell
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-# Set the build architecture and convert it from hassio to diyhue style
 # armhf, armv7, aarch64, amd64, i386
 ARG BUILD_ARCH=aarch64
-ENV BUILD_ARCHI = ${BUILD_ARCH}
+ENV BUILD_ARCHI=${BUILD_ARCH}
 
 # Other settings
-ENV LANG C.UTF-8
-ENV DIYHUE_VERSION=Add-virtual-lights
-ENV DIYHUE_COMMIT=86d301583a670d32c82694a604af7bccce0e46d9
-ENV DIYHUE_UI_VERSION=v2.0.2
+ENV LANG=C.UTF-8
+ENV DIYHUE_VERSION=virtual-lights
+ENV DIYHUE_COMMIT=a32b878c36d3167c96d8b09aaab13b1aede93527
+ENV DIYHUE_UI_VERSION=v2.0.3
 ENV WORKING_DIR=/opt/hue-emulator
 
-# Create the needed folders
-RUN mkdir diyhue config ${WORKING_DIR}
+# Runtime tools (as upstream's own image): openssl runs the entertainment
+# DTLS server (openssl s_server), faketime is used by genCert.sh, libcoap
+# gives coap-client for the Tradfri gateway.
+RUN apk add --no-cache openssl nmap psmisc iproute2 bluez libfaketime libcoap curl unzip \
+    && ln -sf /usr/bin/coap-client-openssl /usr/local/bin/coap-client-gnutls
 
-# Install all needed dependencies
-RUN apk add -q -u python3 openssl nmap psmisc iproute2 alpine-sdk build-base
-RUN apk add --no-cache bluez
+# Download diyHue-mod at the pinned commit and install its Python requirements
+RUN mkdir -p ${WORKING_DIR} \
+    && curl -fsSL -o /tmp/diyHue-mod.zip https://github.com/physicsG/diyHue-mod/archive/${DIYHUE_COMMIT}.zip \
+    && unzip -qo /tmp/diyHue-mod.zip -d /tmp \
+    && apk add --no-cache --virtual .build-deps build-base \
+    && pip3 install --no-cache-dir -r /tmp/diyHue-mod-${DIYHUE_COMMIT}/requirements.txt \
+    && apk del .build-deps \
+    && cd /tmp/diyHue-mod-${DIYHUE_COMMIT}/BridgeEmulator \
+    && cp -r flaskUI functions lights sensors HueObjects services configManager logManager \
+             HueEmulator3.py githubInstall.sh genCert.sh openssl.conf ${WORKING_DIR}/ \
+    && rm -rf /tmp/diyHue-mod.zip /tmp/diyHue-mod-${DIYHUE_COMMIT}
 
-# Download diyhue and unzip it
-RUN curl -sL -o diyHue-mod.zip https://github.com/physicsG/diyHue-mod/archive/${DIYHUE_COMMIT}.zip
-RUN unzip -qo diyHue-mod.zip
-RUN rm diyHue-mod.zip
-RUN pip3 install -r /diyHue-mod-${DIYHUE_COMMIT}/requirements.txt --no-cache-dir
+# Web interface
+RUN curl -fsSL -o /tmp/diyHueUI.zip https://github.com/diyhue/diyHueUI/releases/download/${DIYHUE_UI_VERSION}/DiyHueUI-release.zip \
+    && mkdir /tmp/diyhueUI \
+    && unzip -qo /tmp/diyHueUI.zip -d /tmp/diyhueUI \
+    && cp /tmp/diyhueUI/dist/index.html ${WORKING_DIR}/flaskUI/templates/ \
+    && cp -r /tmp/diyhueUI/dist/assets ${WORKING_DIR}/flaskUI/ \
+    && rm -rf /tmp/diyHueUI.zip /tmp/diyhueUI
 
-# Install diyHue
-RUN cp -r /diyHue-mod-${DIYHUE_COMMIT}/BridgeEmulator/flaskUI /opt/hue-emulator/
-RUN cp -r /diyHue-mod-${DIYHUE_COMMIT}/BridgeEmulator/functions /opt/hue-emulator/
-RUN cp -r /diyHue-mod-${DIYHUE_COMMIT}/BridgeEmulator/lights /opt/hue-emulator/
-RUN cp -r /diyHue-mod-${DIYHUE_COMMIT}/BridgeEmulator/sensors /opt/hue-emulator/
-RUN cp -r /diyHue-mod-${DIYHUE_COMMIT}/BridgeEmulator/HueObjects /opt/hue-emulator/
-RUN cp -r /diyHue-mod-${DIYHUE_COMMIT}/BridgeEmulator/services /opt/hue-emulator/
-RUN cp -r /diyHue-mod-${DIYHUE_COMMIT}/BridgeEmulator/configManager /opt/hue-emulator/
-RUN cp -r /diyHue-mod-${DIYHUE_COMMIT}/BridgeEmulator/logManager /opt/hue-emulator/
-RUN cp -r /diyHue-mod-${DIYHUE_COMMIT}/BridgeEmulator/HueEmulator3.py /opt/hue-emulator/
-RUN cp -r /diyHue-mod-${DIYHUE_COMMIT}/BridgeEmulator/githubInstall.sh /opt/hue-emulator/
-RUN cp -r /diyHue-mod-${DIYHUE_COMMIT}/BridgeEmulator/genCert.sh /diyHue-mod-${DIYHUE_COMMIT}/BridgeEmulator/openssl.conf	/opt/hue-emulator/
-
-
-RUN curl -sL -o diyHueUI.zip https://github.com/diyhue/diyHueUI/releases/download/${DIYHUE_UI_VERSION}/DiyHueUI-release.zip
-RUN mkdir /diyhueUI
-RUN unzip -qo diyHueUI.zip -d /diyhueUI
-RUN rm diyHueUI.zip
-RUN cp -r /diyhueUI/dist/index.html			/opt/hue-emulator/flaskUI/templates/
-RUN cp -r /diyhueUI/dist/assets			/opt/hue-emulator/flaskUI/
-RUN rm -r /diyhueUI
-RUN rm -r /diyHue-mod-${DIYHUE_COMMIT}
-
-RUN apk --no-cache add --virtual build-deps gcc git make musl-dev \
-	&& git clone https://github.com/wolfcw/libfaketime \
-	&& cd libfaketime \
-	&& git checkout v0.9.10 \
-	&& make \
-	&& mv src/*.so* /lib && mv src/faketime /bin \
-	&& cd - \
-	&& rm -rf libfaketime \
-	&& apk del build-deps
-
-# Set working directory to the Archive folder
+# Set working directory
 WORKDIR /opt/hue-emulator
 
 # Copy additional local build files
 COPY rootfs ./
 
 # Modify user rights of additional files
-RUN chmod +x ./select.sh ./genCert.sh && chmod a+x ./run.sh
-
-# Sleect the right binaries depending on the arch
-RUN ./select.sh
+RUN chmod +x ./genCert.sh && chmod a+x ./run.sh
 
 # Build arguments
 ARG BUILD_DATE

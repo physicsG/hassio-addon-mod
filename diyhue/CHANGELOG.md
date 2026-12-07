@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.34 - 7.12.2026]
+### update
+    - diyHue-mod rebased on current upstream diyHue (e2373cc), branch `virtual-lights` (a32b878).
+    - Base image: ghcr.io/home-assistant/*-base-python:3.13-alpine3.22 (was hassioaddons/base-python 5.3.4, Python 3.8).
+    - Web interface diyHueUI v2.0.3.
+    - Tools as in upstream's image: openssl (entertainment), libfaketime (genCert.sh), libcoap (Tradfri).
+    - Removed the old mbedtls `entertain-srv` build (select.sh) and the libfaketime source build.
+### add
+    - Virtual lights: page at `/virtual-lights`; one UDP packet / one HTTP call per ESP for all its segments; optional per-segment blending. Older `linked_lights` virtual lights keep working.
+
 ## [2.0.31 - 10.1.2025]
 ### update
     - update gradient lights.
