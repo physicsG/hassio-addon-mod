@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.37 - 7.12.2026]
+### changed
+    - diyHue-mod 929d250: new virtual lights page (/virtual-lights): each ESP drawn as a strip of its segments, click one to assign or blend it; virtual lights listed beside it; one warning for ids above 50; errors fade after 6 s; dark mode.
+
 ## [2.0.36 - 7.12.2026]
 ### fix
     - diyHue-mod 4552fc9: virtual lights are reachable when a member is (the converted ones stayed unavailable); the light status poll no longer dies at startup while MQTT discovery adds lights.
